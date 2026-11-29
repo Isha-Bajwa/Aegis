@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+data/*.db*
+data/.session_secret
+datasets/
+__pycache__/
+.pytest_cache/
+.venv/
+*.log

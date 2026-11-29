@@ -1,0 +1,34 @@
+# Environment & Secrets (NEVER commit)
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+data/.session_secret
+*.pem
+*.key
+
+# Local Databases & Runtime State
+data/*.db
+data/*.db-shm
+data/*.db-wal
+data/*.sqlite*
+
+# ML Models & Raw Datasets (large binaries; generate via download_dataset.py + train_model.py)
+datasets/
+data/*.pkl
+
+# Python / Virtual Environments / Caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Logs & OS Artifacts
+*.log
+.DS_Store
+Thumbs.db
