@@ -1,111 +1,193 @@
 # 🛡️ AEGIS — AI-Powered Cyber Threat Intelligence & Investigation Platform
-*See the Threat. Connect the Evidence. Strengthen the Defense.*
 
-## Problem & Solution Summary
-- **Problem:** Security analysts investigating suspicious URLs, domains, IPs, hashes, or logs often have to jump between disconnected tools, manually correlate scattered results, and interpret dense technical outputs—making investigations slow and relationships easy to miss.
-- **Solution:** **AEGIS** unifies the investigation workflow into one platform. Submit an indicator or security log → AEGIS validates and normalizes indicators, queries threat-intelligence sources, calculates a transparent rule-based risk score, maps evidence-supported relationships in an interactive graph, generates an evidence-cited AI explanation, and exports a structured PDF report.
+*Analyze. Detect. Investigate. — Transform disconnected security artifacts into evidence-backed threat investigations.*
 
-> **Important:** AEGIS supports human analysts; it does not replace them or declare an indicator "safe" solely because no threat source reported it.
+[![Live App](https://img.shields.io/badge/Live%20Demo-Streamlit%20Cloud-34F5C5?style=for-the-badge&logo=streamlit&logoColor=042F2E)](https://ckyx4g6cwqv7qvcpuqgxph.streamlit.app/)
+[![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+
+**Live Deployed App:** [https://ckyx4g6cwqv7qvcpuqgxph.streamlit.app/](https://ckyx4g6cwqv7qvcpuqgxph.streamlit.app/)
+
+---
+
+## Overview
+
+Security analysts investigating suspicious URLs, domains, IP addresses, file hashes, phishing emails, or server logs often have to pivot manually across disconnected tools and interpret dense raw outputs. **AEGIS** unifies that workflow into a single, safe, explainable investigation platform.
+
+Paste an indicator, email, or log file and AEGIS automatically:
+1. **Extracts & normalizes** indicators (defanged URLs like `hxxps://`, domains, IPv4/IPv6, MD5/SHA1/SHA256 hashes, log events).
+2. **Collects multi-source threat intelligence** from VirusTotal, abuse.ch URLhaus, and AbuseIPDB (or offline Demo Mode).
+3. **Runs an offline ML phishing classifier** (21-feature RandomForest trained on the PhiUSIIL dataset) on URLs without ever fetching or opening them.
+4. **Calculates a transparent, explainable risk score (0–100)** with per-reason point attribution, conflict detection, and bounded neighbor-risk propagation.
+5. **Builds an interactive Threat Graph** (NetworkX + PyVis) and **Investigation Replay** timeline.
+6. **Maps Attack Chain & MITRE ATT&CK** techniques conservatively from observed and inferred evidence.
+7. **Links Campaign DNA** across saved investigations to surface recurring infrastructure.
+8. **Generates an evidence-cited AI Summary & Ask AEGIS Q&A** (Gemini / Anthropic / OpenAI, with a deterministic template fallback) and **exports PDF reports, STIX 2.1 bundles, and SIEM hunt queries**.
+
+> **Important:** AEGIS assists human analysts—it never replaces human judgment and never declares an indicator "safe" solely because external sources returned no reports.
+
+---
+
+## Key Capabilities
+
+| Capability | Description |
+|---|---|
+| **Multi-Source Intel Fan-Out** | Queries VirusTotal v3, abuse.ch URLhaus, and AbuseIPDB v2 concurrently with SQLite response caching and graceful rate-limit handling. |
+| **Offline ML Phishing Classifier** | 21 pure URL-string structural features (`URLLength`, `NoOfSubDomain`, `IsHTTPS`, `TLDLegitimateProb`, obfuscation signals, etc.) using `scikit-learn` RandomForest trained on PhiUSIIL (`GroupShuffleSplit` by domain) with a known-safe domain allowlist. |
+| **Explainable Risk Scoring** | Transparent 0–100 scoring across 4 bands (`Low`, `Medium`, `High`, `Critical`) with explicit reason breakdown, source conflict detection, and `Unknown` state when no source answers. |
+| **Evidence-Grounded AI & Ask AEGIS** | Summarizes findings and answers plain-English analyst questions using strictly `<evidence>` payloads with `[E#]` citation validation. |
+| **Interactive Threat Graph & Replay** | Visualizes confirmed, reported, and inferred relationships with type/confidence filters and a 6-step Investigation Replay mode. |
+| **Campaign DNA** | Compares indicators and infrastructure across saved investigations in SQLite to detect recurring campaigns. |
+| **Response Plan, STIX & PDF Export** | Generates prioritized defensive actions, ready-to-run SIEM hunt queries, STIX 2.1 JSON bundles, and formatted ReportLab PDF reports. |
 
 ---
 
 ## Tech Stack
+
 | Layer | Technology |
 |---|---|
-| Frontend Dashboard | Streamlit |
-| Backend API | FastAPI + Uvicorn |
-| Indicator & Log Processing | Python, `ipaddress`, `urllib.parse`, Pandas |
-| Threat Intelligence | VirusTotal, URLhaus (abuse.ch), AbuseIPDB (+ offline Demo Mode) |
-| Graph Analysis & Visualization | NetworkX + PyVis |
-| AI Investigation Assistant | Gemini / Anthropic / OpenAI API (with deterministic `[E#]` template fallback) |
-| PDF Reports | ReportLab + Matplotlib |
-| Persistence | SQLite |
-| Testing | Pytest + FastAPI TestClient |
+| **Frontend Dashboard** | Streamlit (`app.py`) |
+| **Backend API** | FastAPI + Uvicorn (`backend/main.py`) |
+| **ML Classification** | `scikit-learn` RandomForest + `numpy` (`backend/phishing_model.py`, `train_model.py`) |
+| **Threat Intelligence** | VirusTotal v3, URLhaus (abuse.ch), AbuseIPDB v2 + Demo Simulator |
+| **Graph & Visualization** | NetworkX + PyVis |
+| **AI Assistant** | Google Gemini (`gemini-3.5-flash` / `gemini-3.5-flash-lite`), Anthropic, or OpenAI + deterministic fallback |
+| **Reporting & Export** | ReportLab (PDF), Matplotlib, STIX 2.1 JSON |
+| **Persistence** | SQLite (`data/aegis.db`) with signed per-session isolation |
+| **Testing** | Pytest + FastAPI TestClient (`tests/test_core.py`) |
 
 ---
 
-## Folder Structure
+## Project Structure
+
 ```text
 aegis/
-├── app.py                  # Streamlit interactive dashboard (UI)
-├── client.py               # API client with automatic embedded-engine fallback
-├── run.py                  # One-command launcher (FastAPI :8000 + Streamlit :8501)
-├── requirements.txt        # Production dependencies
-├── requirements-dev.txt    # Dev/test dependencies (pytest, httpx)
-├── .env.example            # Environment variable template (never commit .env)
-├── Dockerfile              # Container image for deployment
-├── docker-compose.yml      # Local multi-service setup
-├── data/                   # SQLite history & intel cache (git-ignored)
+├── app.py                      # Streamlit web dashboard (Investigate, Previous Investigations, About, Settings)
+├── client.py                   # Frontend API client with automatic embedded-engine fallback
+├── run.py                      # Unified launcher (FastAPI :8000 + Streamlit :8501)
+├── train_model.py              # Trains the 21-feature PhiUSIIL RandomForest phishing model
+├── download_dataset.py         # Downloads the PhiUSIIL dataset for local model training
+├── requirements.txt            # Production dependencies
+├── requirements-dev.txt        # Development & test dependencies
+├── Dockerfile                  # Production container image
+├── docker-compose.yml          # Container orchestration
+├── .env.example                # Environment variable template (never commit .env)
+├── .streamlit/config.toml      # Midnight Navy + Mint-Teal UI theme
 ├── backend/
-│   ├── main.py             # FastAPI endpoints & rate limiting
-│   ├── config.py           # Env configuration & risk weights
-│   ├── db.py               # SQLite investigation history & cache
-│   ├── indicators.py       # Stage 1-2: Parsing, refanging, validation, log extraction
-│   ├── risk.py             # Stage 4: Explainable 0-100 risk scoring & neighbor propagation
-│   ├── graph.py            # Stage 5-6: NetworkX graph + PyVis HTML rendering
-│   ├── pipeline.py         # End-to-end investigation orchestrator
-│   ├── ai.py               # Stage 7: Evidence-only LLM assistant + template fallback
-│   ├── report.py           # Stage 8: ReportLab PDF generator
-│   └── intel/              # Stage 3: Threat-intel connectors
-│       ├── base.py         # Shared HTTP helper, caching, rate-limit handling
-│       ├── virustotal.py   # VirusTotal v3 connector
-│       ├── urlhaus.py      # abuse.ch URLhaus connector
-│       ├── abuseipdb.py    # AbuseIPDB v2 connector
-│       └── demo.py         # Deterministic offline simulator for Demo Mode
+│   ├── main.py                 # FastAPI routes, rate limiting, and signed session auth
+│   ├── config.py               # Environment config, demo mode toggle, and risk weights
+│   ├── db.py                   # SQLite persistence for investigations and intel cache
+│   ├── indicators.py           # Parsing, refanging, validation, and log extraction
+│   ├── heuristics.py           # Email header, urgency language, and URL structural cues
+│   ├── phishing_model.py       # Offline 21-feature URL phishing classifier + safe-domain allowlist
+│   ├── risk.py                 # Transparent 0–100 risk scoring & neighbor propagation
+│   ├── correlation.py          # Relationship inference across indicators and log events
+│   ├── graph.py                # NetworkX graph builder + PyVis HTML renderer
+│   ├── campaign.py             # Cross-case Campaign DNA matching
+│   ├── chain_mitre.py          # Attack chain reconstruction & MITRE ATT&CK mapping
+│   ├── response_planner.py     # Defensive recommendations, SIEM hunt queries & STIX 2.1 export
+│   ├── ai.py                   # Evidence-grounded LLM summarizer, Ask AEGIS Q&A & template fallback
+│   ├── report.py               # ReportLab PDF report generator
+│   ├── pipeline.py             # End-to-end investigation orchestrator
+│   └── intel/
+│       ├── __init__.py         # Multi-source intelligence fan-out
+│       ├── base.py             # Shared HTTP client, caching, and error normalization
+│       ├── virustotal.py       # VirusTotal v3 connector
+│       ├── urlhaus.py          # abuse.ch URLhaus connector
+│       ├── abuseipdb.py        # AbuseIPDB v2 connector
+│       ├── ml_classifier.py    # Offline ML intel source wrapper
+│       └── demo.py             # Deterministic offline simulator for Demo Mode
 └── tests/
-    └── test_core.py        # Unit, pipeline, security, PDF, graph & API tests
+    └── test_core.py            # 31 unit, pipeline, security, ML, PDF, graph & API tests
 ```
 
 ---
 
-## Quick Start & Demo Notes
+## Quick Start
+
+### 1. Local Setup
 ```bash
+git clone https://github.com/Isha-Bajwa/Aegis.git
+cd Aegis
+
 python -m venv .venv
-# Windows: .venv\Scripts\activate  |  Linux/macOS: source .venv/bin/activate
+# Windows: .venv\Scripts\activate
+# Linux/macOS: source .venv/bin/activate
+
 pip install -r requirements.txt
-cp .env.example .env              # Optional: add API keys
-python run.py                     # Starts FastAPI (:8000) + Streamlit (:8501)
+cp .env.example .env
+python run.py
 ```
-Open **http://127.0.0.1:8501**.
+Open **http://127.0.0.1:8501** in your browser (FastAPI docs are available at **http://127.0.0.1:8000/docs**).
 
-### Demo Mode (No API Keys Required)
-With no API keys configured, AEGIS automatically runs in clearly labelled **DEMO MODE** using simulated intelligence (`TEST-NET` IPs and `.example` domains) so the full end-to-end workflow can be tested immediately without external credentials:
-- Click any **Try an example** button (`Malicious Domain`, `Phishing URL`, `Suspicious IP`, `Security Log`, `File Hash`), or upload a `.log`/`.txt` file.
-- No login is required.
+### 2. Optional: Train the ML Phishing Classifier Locally
+The repository excludes large raw datasets and model binaries (`data/*.pkl`, `datasets/`). To enable the offline ML URL classifier locally:
+```bash
+python download_dataset.py
+python train_model.py
+```
+This saves the trained model bundle to `data/phishing_model.pkl`. If the file is absent, AEGIS skips the ML source cleanly without affecting investigations.
 
-### Standalone / Streamlit Community Cloud Deployment
-`streamlit run app.py` works standalone—`client.py` automatically falls back to the embedded Python engine when the FastAPI service is not running separately.
+### 3. Docker Deployment
+```bash
+cp .env.example .env
+# Add your API keys inside .env
+docker compose up -d --build
+```
+- Dashboard: `http://localhost:8501`
+- API: `http://localhost:8000`
+
+### 4. Streamlit Community Cloud
+Deploy `app.py` directly on Streamlit Community Cloud. Because `client.py` automatically falls back to the in-process engine when FastAPI is not running separately, no separate backend service is required. Add your keys in **App Settings → Secrets** (TOML format):
+```toml
+GEMINI_API_KEY = "your-key"
+VIRUSTOTAL_API_KEY = "your-key"
+ABUSEIPDB_API_KEY = "your-key"
+URLHAUS_API_KEY = "your-key"
+AEGIS_DEMO = "auto"
+```
 
 ---
 
-## Going Live (Optional API Keys)
-Add keys to `.env` (or your hosting provider's Secrets manager—never commit `.env`):
-- `VIRUSTOTAL_API_KEY`
-- `URLHAUS_API_KEY` (free abuse.ch Auth-Key)
-- `ABUSEIPDB_API_KEY`
-- `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY` / `OPENAI_API_KEY`) for LLM-generated explanations
+## Configuration & Modes
 
-Set `AEGIS_DEMO=false` to force live mode. Free API tiers are rate-limited; AEGIS caches responses, caps 1-hop expansion (`AEGIS_MAX_EXPAND`), and surfaces `rate_limited` as a data gap rather than crashing.
-
----
-
-## Design Guarantees
-- **Safe by default:** Suspicious URLs and files are **never opened or executed**; indicators are only queried via intel APIs. No active DNS lookups.
-- **Untrusted input & responses:** All user inputs and API responses are strictly validated; URL credentials are stripped; private/reserved IPs (`10.x`, `192.168.x`, etc.) and internal TLDs (`.local`, `.corp`, `.internal`) are **never** sent to external services.
-- **Evidence-linked graph:** Every edge stores its source, timestamp, and confidence (`confirmed`, `reported`, or `inferred` dashed links).
-- **No reports ≠ safe:** Labels are `Unknown` when no source answered; `Low` carries an explicit not-proof-of-safety notice.
-- **Grounded AI:** The AI assistant receives only structured evidence (never raw logs), must cite `[E#]` evidence IDs, and unknown citations are flagged.
+| Variable | Purpose |
+|---|---|
+| `VIRUSTOTAL_API_KEY` | VirusTotal v3 API key |
+| `URLHAUS_API_KEY` | abuse.ch URLhaus Auth-Key |
+| `ABUSEIPDB_API_KEY` | AbuseIPDB v2 API key |
+| `GEMINI_API_KEY` | Google Gemini API key for AI summaries & Ask AEGIS (or use `ANTHROPIC_API_KEY` / `OPENAI_API_KEY`) |
+| `AEGIS_DEMO` | `auto` (demo only when no intel keys are set), `true` (always simulated), or `false` (live) |
+| `AEGIS_MAX_EXPAND` | Maximum 1-hop discovered IPs/domains to expand (default `5`) |
+| `AEGIS_RISK_WEIGHTS` | Optional JSON overrides for risk scoring weights |
 
 ---
 
-## Risk Model (Project-Defined Heuristic)
-Bands: `0–29` Low · `30–59` Medium · `60–79` High · `80–100` Critical.
-Default weights: VirusTotal `8`/malicious engine (cap `40`) + `3`/suspicious (cap `10`); URLhaus listed `35` (`+10` if online); AbuseIPDB `confidence × 0.4` (cap `40`) `+5` if reported in 30 days; `+10` per link to a high-risk indicator (cap `15`). Override via `AEGIS_RISK_WEIGHTS`.
+## Risk Scoring Model
+
+- **Risk Bands:** `0–29` **Low** · `30–59` **Medium** · `60–79` **High** · `80–100` **Critical** (or **Unknown** when no source answered).
+- **Default Weights:**
+  - **VirusTotal:** `+8` per malicious engine (cap `40`), `+3` per suspicious engine (cap `10`)
+  - **URLhaus:** `+35` if listed, `+10` if actively online
+  - **AbuseIPDB:** `confidence × 0.4` (cap `40`), `+5` if `confidence > 0` and reported within `30` days
+  - **AEGIS ML (PhiUSIIL):** up to `35` points when URL `phishing_prob >= 0.55`
+  - **Correlation:** `+10` per link to a high-risk indicator (cap `15`)
+
+---
+
+## Security & Design Guarantees
+
+- **Zero-Fetch URL Safety:** Suspicious URLs and attachments are never opened, rendered, or executed.
+- **Private Network Protection:** Private/reserved IPs (`10.x`, `192.168.x`, loopback) and internal TLDs (`.local`, `.corp`, `.internal`) are never sent to external threat-intel APIs.
+- **Credential Hygiene:** URL credentials (`user:pass@host`) are stripped during normalization; `.env`, `.session_secret`, and local SQLite databases are git-ignored.
+- **Prompt-Injection Defense:** The AI assistant receives only sanitized, structured `<evidence>` JSON (never raw untrusted logs) and validates `[E#]` citations.
 
 ---
 
 ## Running Tests
+
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest -v
+python -m pytest tests/test_core.py -v
 ```
+All **31 tests** cover indicator parsing, private-IP blocking, risk scoring, ML feature extraction & classification, Campaign DNA, MITRE mapping, PDF/graph rendering, signed session isolation, and FastAPI endpoints.
