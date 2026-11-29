@@ -27,7 +27,13 @@ def investigate(text, expand=True, use_ai=True, user_id="guest") -> dict:
             timeout=300,
         )
         if r.status_code in (422, 429):
-            raise ValueError(r.json().get("detail", "Request rejected"))
+            detail = r.json().get("detail", "Request rejected")
+            if isinstance(detail, list):
+                msgs = [d.get("msg", "Invalid input") for d in detail if isinstance(d, dict)]
+                if any("at least 1 character" in m for m in msgs):
+                    raise ValueError("Please enter a URL, domain, IP address, file hash, email, or log to investigate.")
+                raise ValueError("; ".join(msgs) or "Invalid input. Please check what you entered and try again.")
+            raise ValueError(str(detail))
         r.raise_for_status()
         return r.json()
     from backend.pipeline import investigate as run

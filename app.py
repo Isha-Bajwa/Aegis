@@ -575,18 +575,21 @@ with st.container(border=True):
         use_ai = st.checkbox("Generate AI explanation", value=st.session_state.opt_ai)
 
 if go:
-    try:
-        with st.spinner("Investigating…"):
-            st.session_state.result = client.investigate(
-                st.session_state.text, expand, use_ai, user_id=st.session_state.user_id
-            )
-            st.session_state.qa_history = []
-            st.session_state.replay_step = None
-            st.rerun()
-    except ValueError as e:
-        st.error(str(e))
-    except Exception as e:
-        st.error(f"Could not complete investigation: {type(e).__name__}: {e}")
+    if not (st.session_state.text or "").strip():
+        st.warning("Please enter a URL, domain, IP address, file hash, email, or log to investigate.")
+    else:
+        try:
+            with st.spinner("Investigating…"):
+                st.session_state.result = client.investigate(
+                    st.session_state.text, expand, use_ai, user_id=st.session_state.user_id
+                )
+                st.session_state.qa_history = []
+                st.session_state.replay_step = None
+                st.rerun()
+        except ValueError as e:
+            st.warning(str(e))
+        except Exception:
+            st.error("Something went wrong while running the investigation. Please check your input and try again.")
 
 r = st.session_state.result
 
@@ -708,8 +711,9 @@ with tab_sum:
             st.session_state.qa_history.append({"q": active_q, "a": ans["answer"]})
 
         for item in st.session_state.qa_history[-4:]:
-            st.markdown(f"**You:** {item['q']}")
-            st.info(item["a"])
+            with st.container(border=True):
+                st.markdown(f"**You:** {item['q']}")
+                st.markdown(item["a"])
 
         with st.expander("Limitations & Data Gaps"):
             for lim in r["limitations"]:
