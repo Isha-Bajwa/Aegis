@@ -3,10 +3,20 @@
 *Analyze. Detect. Investigate. — Transform disconnected security artifacts into evidence-backed threat investigations.*
 
 [![Live App](https://img.shields.io/badge/Live%20Demo-Streamlit%20Cloud-34F5C5?style=for-the-badge&logo=streamlit&logoColor=042F2E)](https://ckyx4g6cwqv7qvcpuqgxph.streamlit.app/)
+[![Demo Video](https://img.shields.io/badge/Demo%20Video-Google%20Drive-4285F4?style=for-the-badge&logo=google-drive&logoColor=white)](https://docs.google.com/videos/d/16Muzp9ZarKJLBW6aLC2FG-q2khWGambrHiFM_78xRhc/play?usp=sharing)
 [![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 
 **Live Deployed App:** [https://ckyx4g6cwqv7qvcpuqgxph.streamlit.app/](https://ckyx4g6cwqv7qvcpuqgxph.streamlit.app/)
+**Demo Video:** [Watch on Google Drive](https://docs.google.com/videos/d/16Muzp9ZarKJLBW6aLC2FG-q2khWGambrHiFM_78xRhc/play?usp=sharing)
+
+---
+
+## 📹 Demo Video
+
+> Watch a full walkthrough of AEGIS in action — from submitting a suspicious URL to exploring the Threat Graph, Campaign DNA, MITRE ATT&CK chain, and AI-generated investigation summary.
+
+**[▶ Watch Demo on Google Drive](https://docs.google.com/videos/d/16Muzp9ZarKJLBW6aLC2FG-q2khWGambrHiFM_78xRhc/play?usp=sharing)**
 
 ---
 
